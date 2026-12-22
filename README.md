@@ -31,8 +31,7 @@ No key or downloads yet? `python tests/fake_backend.py` runs the same UI on stan
 - **Vision**: per claim, `(1 - w) * vision-model doubt + w * CLIP doubt`, with CLIP down-weighted for counts, actions and relations. Adjust in *Advanced*.
 - **Compare**: agreement is not truth. Models can be consistently wrong together.
 
-These thresholds and weights are heuristics (top of `engine.py`). Calibrate them on your own data with the
-`benchmark`, `benchmark-vlm` and `benchmark-pope` commands in `hallu_check.py`, which still work alongside this.
+These thresholds and weights are heuristics (top of `engine.py`). 
 
 ## Tests
 
