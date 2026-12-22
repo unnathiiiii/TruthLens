@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truthlens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050e0a'/%3E%3Cpath d='M6 9h20M16 9v16' stroke='%23c8f542' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050e0a; --panel:rgba(17,40,31,.62); --panel-solid:#0c1f18; --field:#06130e;
+  --line:rgba(122,186,148,.2); --line-2:rgba(122,186,148,.38);
+  --ink:#eef5f0; --ink-2:#a7bbae; --ink-3:#74907f;
+  --lime:#c8f542; --lime-ink:#0a1408; --amber:#e6dc4a; --orange:#f5a15a;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0;color:var(--ink);font:400 15px/1.55 var(--sans);min-height:100vh;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, #133a2c 0%, rgba(19,58,44,0) 62%),
+    radial-gradient(900px 480px at 100% 0%, rgba(200,245,66,.05), rgba(200,245,66,0) 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+[hidden]{display:none!important}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+::selection{background:rgba(200,245,66,.28)}
+
+/* ---------- shell ---------- */
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+  padding:12px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);
+  background:rgba(5,14,10,.78);backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.brand .mark{display:grid;place-items:center;width:28px;height:28px;background:var(--lime);color:var(--lime-ink);font:600 12px/1 var(--mono);border-radius:2px}
+.topbar nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+.topbar nav a{padding:8px 12px;text-decoration:none;color:var(--ink-2);font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+.topbar nav a:hover{color:var(--ink)}
+.topbar nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--lime)}
+.status{display:flex;align-items:center;gap:8px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.dot.ok{background:var(--lime);box-shadow:0 0 10px rgba(200,245,66,.6)}
+.dot.warn{background:var(--amber)}
+.dot.bad{background:var(--orange)}
+.dot.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.banner{margin:0;padding:10px clamp(16px,4vw,40px);border-bottom:1px solid rgba(245,161,90,.4);background:rgba(245,161,90,.09);color:#ffd9b8;font-size:14px}
+.banner code{font-family:var(--mono);font-size:13px;color:var(--ink)}
+main{max-width:1160px;margin:0 auto;padding:44px clamp(16px,4vw,40px) 90px}
+
+/* ---------- type ---------- */
+.eyebrow,.fl{font:500 11px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);margin:0}
+h1{margin:10px 0 12px;font-weight:600;font-size:clamp(34px,4.8vw,50px);line-height:1.04;letter-spacing:-.025em}
+h2{margin:0;font-weight:600;font-size:20px;letter-spacing:-.01em}
+.lede{margin:0;max-width:56ch;color:var(--ink-2);font-size:16px}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--lime);margin-top:6px}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tag.demo{color:var(--orange)}
+
+/* ---------- panels, fields, buttons ---------- */
+.panel{background:linear-gradient(180deg,rgba(24,54,42,.6),rgba(12,30,23,.6));border:1px solid var(--line);padding:22px}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;align-items:start}
+.field{display:block;margin-bottom:20px}
+.field .fl{display:block;margin-bottom:9px}
+textarea,input[type=text],select{
+  width:100%;background:var(--field);border:1px solid var(--line-2);border-radius:2px;color:var(--ink);
+  padding:12px 14px;font-weight:500;font-size:14.5px;line-height:1.5;
+}
+textarea{resize:vertical;min-height:84px}
+textarea::placeholder,input::placeholder{color:var(--ink-3);font-weight:400}
+select{appearance:none;padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23eef5f0' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+select option{background:#0c1f18}
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:2px;padding:13px 20px;font-weight:600;font-size:14px;cursor:pointer;background:var(--lime);color:var(--lime-ink);box-shadow:0 0 22px rgba(200,245,66,.18)}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.7;cursor:progress}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-2);box-shadow:none;padding:9px 14px;font-weight:500}
+.btn.ghost:hover{border-color:var(--lime);color:var(--lime)}
+.btn.tiny{padding:6px 10px;font-size:12px}
+.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:6px}
+.note{color:var(--ink-3);font-size:13px;max-width:34ch}
+.mini{display:flex;align-items:center;gap:8px;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.mini select{width:auto;padding:8px 30px 8px 10px;font-size:13px}
+.opt{margin:-4px 0 20px;border:1px solid var(--line);background:rgba(6,19,14,.5)}
+.opt>summary{list-style:none;cursor:pointer;padding:11px 14px;font:500 11px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);display:flex;justify-content:space-between}
+.opt>summary::-webkit-details-marker{display:none}
+.opt>summary::after{content:"+";color:var(--lime)}
+.opt[open]>summary::after{content:"\2212"}
+.opt .body{padding:0 14px 14px}
+.opt textarea{min-height:110px}
+.opt input[type=range]{width:100%;accent-color:var(--lime)}
+.opt .range-row{display:flex;align-items:center;gap:14px;color:var(--ink-2);font-size:13px}
+.opt .range-row output{font:500 12px var(--mono);color:var(--lime);min-width:3.5ch}
+.err{margin-top:18px;padding:12px 14px;border:1px solid rgba(245,161,90,.5);background:rgba(245,161,90,.09);color:#ffd9b8;font-size:14px}
+.warn-list{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.warn-list li{padding:10px 14px;border:1px solid rgba(230,220,74,.35);background:rgba(230,220,74,.06);color:#efe9a4;font-size:13.5px}
+
+/* ---------- chips, bars ---------- */
+.chip{display:inline-flex;align-items:center;gap:8px;font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--c,var(--ink-2));white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--ink-3))}
+.chip.low,.chip.supports,.chip.supported,.chip.grounded{--c:var(--lime)}
+.chip.medium,.chip.neutral,.chip.unverified,.chip.uncertain{--c:var(--amber)}
+.chip.high,.chip.contradicts,.chip.contradicted,.chip.ungrounded,.chip.mixed{--c:var(--orange)}
+.chip.unknown{--c:var(--ink-3)}
+.bar{display:block;flex:1;height:5px;background:rgba(122,186,148,.18);min-width:60px}
+.bar>i{display:block;height:100%;background:var(--lime)}
+.bar.stack{display:flex;height:6px}
+.bar.stack>i{height:100%}
+
+/* ---------- overview ---------- */
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:34px 0 22px}
+.tool{display:flex;flex-direction:column;gap:10px;text-decoration:none;padding:20px;border:1px solid var(--line);background:rgba(12,30,23,.55);min-height:150px}
+.tool:hover{border-color:var(--lime)}
+.tool h2{font-size:19px}
+.tool p{margin:0;color:var(--ink-2);font-size:14px}
+.tool .go{margin-top:auto;display:inline-flex;align-items:center;gap:8px;color:var(--lime);font-weight:500;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stat{padding:18px 20px}
+.stat .v{font-size:36px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-top:8px}
+.stat .s{color:var(--ink-3);font-size:13px;margin-top:4px}
+.mix{margin-top:16px;padding:20px}
+.mix .legend{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px;color:var(--ink-2);font-size:14px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:40px 0 14px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);background:rgba(12,30,23,.5)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+.runs tbody tr{cursor:pointer}
+.runs tbody tr:hover{background:rgba(200,245,66,.05)}
+.runs td.title{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.runs .when,.runs .kind,.runs .num{font:500 12px var(--mono);color:var(--ink-2);white-space:nowrap}
+.empty{padding:34px 20px;color:var(--ink-2);text-align:center}
+
+/* ---------- text check ---------- */
+.xmap-panel{min-height:330px;display:flex;flex-direction:column;gap:14px}
+.xmap-panel .fl{display:flex;align-items:center;gap:8px}
+.xmap{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:52px;align-items:center;flex:1;padding:6px 0}
+.xmap svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.link{fill:none;stroke:var(--lime);stroke-width:1.2;stroke-dasharray:4 5;opacity:.55}
+.link.contradicts{stroke:var(--orange);opacity:.8}
+.link.neutral{stroke:var(--amber)}
+.link.mixed{stroke:var(--orange);opacity:.8}
+.hub,.node{position:relative;background:rgba(21,58,44,.75);border:1px solid var(--line-2);padding:12px 14px;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.hub .fl,.node .fl{color:var(--lime);margin-bottom:6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hub p,.node p{margin:0;color:#dbe8e0;font-weight:500}
+.hub .chip{margin-top:10px}
+.nodes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.node{cursor:pointer;text-align:left}
+.node p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.node.open p{-webkit-line-clamp:unset;display:block}
+.node.contradicts,.node.mixed{border-color:rgba(245,161,90,.6)}
+.node .why,.sample .why{margin-top:7px;font-size:12px;line-height:1.4;color:var(--ink-3)}
+.node .why q,.sample .why q{color:var(--ink-2);quotes:"\201C" "\201D"}
+.node.neutral{border-color:rgba(230,220,74,.4)}
+.ghost-node{border:1px dashed var(--line-2);background:transparent;padding:12px 14px;color:var(--ink-3);font-size:13px}
+.ghost-node.pulse{animation:pulse 1.6s ease-in-out infinite}
+.xmap.idle{grid-template-columns:1fr;gap:10px}
+.map-cap{margin:0;padding-top:12px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;margin-top:26px}
+.signal{padding:20px 22px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
+.signal:last-child{border-right:0}
+.signal .sv{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1;display:flex;align-items:center;gap:14px;min-height:38px}
+.signal .sv .chip{font-size:14px}
+.signal .hint{color:var(--ink-3);font-size:13px}
+.review{margin-top:22px;padding:0}
+.review>header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+.review>header p{margin:0;color:var(--ink-3);font-size:13px}
+.sents{list-style:none;margin:0;padding:0}
+.sent{border-bottom:1px solid var(--line)}
+.sent:last-child{border-bottom:0}
+.sent>button{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:15px 22px 15px 0;cursor:pointer}
+.sent>button:hover{background:rgba(200,245,66,.04)}
+.sent .rail{align-self:stretch;background:var(--c,var(--ink-3))}
+.sent.supported{--c:var(--lime)} .sent.unverified{--c:var(--amber)} .sent.contradicted{--c:var(--orange)}
+.sent .st{font-weight:500;color:#e2eee7}
+.sent .meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.sent .meta .num{font:500 12px var(--mono);color:var(--ink-3)}
+.sent .detail{padding:2px 22px 18px 20px;display:grid;gap:10px}
+.nli-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:center;font-size:12.5px;color:var(--ink-3)}
+.nli-row .nums{font-family:var(--mono);white-space:nowrap}
+.bar.stack .e{background:var(--lime)} .bar.stack .n{background:rgba(167,187,174,.4)} .bar.stack .c{background:var(--orange)}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;color:var(--ink-3);font-size:13px}
+.meta-row b{font-weight:500;color:var(--ink-2)}
+
+/* ---------- vision check ---------- */
+.drop{position:relative;border:1px solid var(--line-2);background:var(--field);min-height:290px;display:grid;place-items:center;cursor:pointer;padding:26px;text-align:center}
+.drop .inner{position:absolute;inset:14px;border:1px solid var(--line);pointer-events:none}
+.drop .inner::before,.drop .inner::after{content:"";position:absolute;top:10px;bottom:10px;width:1px;background:var(--lime)}
+.drop .inner::before{left:10px}.drop .inner::after{right:10px}
+.drop.over{border-color:var(--lime);background:rgba(200,245,66,.05)}
+.drop .msg{display:grid;gap:8px;justify-items:center;color:var(--ink-2);font-size:13px}
+.drop .msg strong{color:var(--ink);font-size:14px;font-weight:500}
+.drop .msg svg{color:var(--lime)}
+.drop img{display:block;max-width:100%;max-height:270px;object-fit:contain}
+.drop .replace{position:absolute;right:26px;bottom:24px}
+.await{border:1px dashed var(--line-2);padding:34px 24px;text-align:center;display:grid;gap:8px;justify-items:center;color:var(--ink-2)}
+.await svg{color:var(--lime)}
+.await .fl{color:var(--ink-2)}
+.await.pulse{animation:pulse 1.6s ease-in-out infinite}
+.frame{position:relative;display:inline-block;max-width:100%;line-height:0;border:1px solid var(--line-2)}
+.frame img{display:block;max-width:100%;max-height:340px}
+.box{position:absolute;border:2px dashed var(--c);opacity:.6;transition:opacity .15s}
+.box span{position:absolute;left:-2px;top:-2px;transform:translateY(-100%);background:var(--c);color:var(--lime-ink);font:600 11px/1 var(--mono);padding:4px 6px}
+.box.grounded{--c:var(--lime)} .box.uncertain{--c:var(--amber)}
+.box.sel{opacity:1;border-style:solid;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.frame-note{margin:8px 0 0;color:var(--ink-3);font-size:12.5px}
+.vres{display:grid;gap:20px}
+.vres .signals{margin-top:0}
+.vres .signal .sv{font-size:28px}
+.claims{list-style:none;margin:0;padding:0}
+.claim{border-bottom:1px solid var(--line)}
+.claim:last-child{border-bottom:0}
+.claim>button{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:13px 16px;cursor:pointer}
+.claim>button:hover,.claim.sel>button{background:rgba(200,245,66,.05)}
+.claim .n{font:600 11px var(--mono);color:var(--lime-ink);background:var(--c,var(--ink-3));width:22px;height:22px;display:grid;place-items:center}
+.claim.grounded{--c:var(--lime)} .claim.uncertain{--c:var(--amber)} .claim.ungrounded{--c:var(--orange)} .claim.unknown{--c:var(--ink-3)}
+.claim .ct{font-weight:500}
+.claim .ct em{font:400 11px var(--mono);color:var(--ink-3);font-style:normal;margin-left:8px;letter-spacing:.06em}
+.claim .cm{padding:0 16px 14px 52px;color:var(--ink-3);font-size:13px}
+.claim .cm q{color:var(--ink-2);quotes:"\201C" "\201D"}
+.claim .why{font-size:12.5px;color:var(--ink-3)}
+.kind-legend{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink-3);font-size:12.5px;line-height:1.5}
+.kind-legend span{color:var(--ink-2);border-bottom:1px dotted var(--ink-3);cursor:help}
+details.plain{border:1px solid var(--line);background:rgba(12,30,23,.5)}
+details.plain>summary{cursor:pointer;padding:14px 16px;font-weight:500}
+details.plain .body{padding:0 16px 16px;display:grid;gap:10px}
+.sample{padding:12px 14px;border:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+.sample .chip{margin-bottom:6px}
+
+/* ---------- compare ---------- */
+.cmp{margin-top:6px;padding:0;overflow-x:auto}
+.cmp table{min-width:760px;table-layout:fixed}
+.cmp th,.cmp td{padding:20px 22px;vertical-align:top}
+.cmp thead th{border-bottom:1px solid var(--line-2);vertical-align:bottom;padding-top:26px}
+.cmp thead th:first-child{width:27%}
+.cmp .prompt{margin-top:10px;display:grid;gap:8px;color:var(--ink-2);font:400 13px/1.45 var(--sans);letter-spacing:0;text-transform:none}
+.cmp .prompt textarea{min-height:0;height:96px;padding:9px 11px;font-size:13.5px;resize:vertical}
+.cmp .rowlabel{font-weight:500;white-space:normal}
+.cmp .cell{display:flex;align-items:center;gap:12px;min-height:26px}
+.cmp .cell b{font-weight:500;font-size:14px}
+.cmp .skel{height:8px;width:60%;background:rgba(122,186,148,.16);animation:pulse 1.4s ease-in-out infinite}
+.cmp .ans{color:var(--ink-2);font-size:13.5px;line-height:1.5}
+.cmp .ans .clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.cmp .ans .more{margin-top:8px;background:none;border:0;padding:0;color:var(--lime);font-size:13px;cursor:pointer}
+.cmp .fail{color:#ffd9b8;font-size:13.5px}
+.cmp-foot{margin-top:14px;color:var(--ink-3);font-size:13px;max-width:78ch}
+.cmp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+.ans-hl mark{background:none;color:inherit;border-bottom:2px solid var(--c)}
+.ans-hl mark.unverified{--c:var(--amber)} .ans-hl mark.contradicted{--c:var(--orange)}
+
+/* ---------- dialog ---------- */
+dialog{width:min(960px,94vw);max-height:90vh;padding:0;border:1px solid var(--line-2);background:#0a1a14;color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(2,8,5,.72);backdrop-filter:blur(3px)}
+dialog>header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 22px;background:#0a1a14;border-bottom:1px solid var(--line)}
+dialog>header h2{font-size:17px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog .dbody{padding:22px}
+dialog .signals{margin-top:0}
+
+/* ---------- responsive ---------- */
+@media (max-width:920px){
+  .split{grid-template-columns:1fr}
+  .tools,.stats{grid-template-columns:1fr 1fr}
+  .xmap{grid-template-columns:1fr;gap:16px}
+  .xmap svg.links{display:none}
+}
+@media (max-width:620px){
+  .tools,.stats{grid-template-columns:1fr}
+  .signals{grid-template-columns:1fr}
+  .signal{border-right:0;border-bottom:1px solid var(--line)}
+  .signal:last-child{border-bottom:0}
+  .topbar{gap:12px}
+  main{padding-top:30px}
+  .nli-row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#overview"><span class="mark">TL</span>Truthlens</a>
+  <nav aria-label="Primary">
+    <a href="#overview" data-view="overview">Overview</a>
+    <a href="#text" data-view="text">Text check</a>
+    <a href="#vision" data-view="vision">Vision check</a>
+    <a href="#compare" data-view="compare">Compare models</a>
+  </nav>
+  <div class="status" id="status" role="status"><i class="dot"></i><span>Connecting</span></div>
+</header>
+<p class="banner" id="banner" hidden></p>
+
+<main>
+  <!-- ================= OVERVIEW ================= -->
+  <section id="view-overview" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Overview / TL-00</p>
+        <h1>Check what the AI told you.</h1>
+        <p class="lede">Resample the question, ground the image, compare the models. Every check you run is saved here.</p>
+      </div>
+    </div>
+
+    <div class="tools">
+      <a class="tool" href="#text"><span class="eyebrow">TL-01</span><h2>Text check</h2><p>Paste an answer and its question. Sentences the model can't repeat get flagged.</p><span class="go">Check an answer <i data-icon="arrow"></i></span></a>
+      <a class="tool" href="#vision"><span class="eyebrow">TL-02</span><h2>Vision check</h2><p>Upload a frame. Every claim in the description is tested against the pixels.</p><span class="go">Check an image answer <i data-icon="arrow"></i></span></a>
+      <a class="tool" href="#compare"><span class="eyebrow">TL-03</span><h2>Compare models</h2><p>Send one prompt to up to three models and see which one wobbles.</p><span class="go">Compare answers <i data-icon="arrow"></i></span></a>
+    </div>
+
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <div class="panel mix" id="mix"></div>
+
+    <div class="section-head">
+      <h2>Recent checks</h2>
+      <button class="btn ghost tiny" id="clear-history" hidden>Clear history</button>
+    </div>
+    <div class="table-wrap" id="runs"></div>
+  </section>
+
+  <!-- ================= TEXT ================= -->
+  <section id="view-text" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Text check / TL-01</p>
+        <h1>Question the answer.</h1>
+        <p class="lede">Paste an AI answer and its original question. We ask the question again several times and check every sentence for contradictions.</p>
+      </div>
+      <span class="tag" id="text-tag"><i></i>Live · Groq + local NLI</span>
+    </div>
+    <div class="split">
+      <form class="panel" id="text-form" autocomplete="off">
+        <label class="field"><span class="fl">01 / Original question</span>
+          <textarea id="t-question" rows="3" placeholder="The question the AI was asked, e.g. What were the primary causes of the 2008 financial crisis?"></textarea></label>
+        <label class="field"><span class="fl">02 / AI answer (optional)</span>
+          <textarea id="t-answer" rows="8" placeholder="Paste an answer from any AI to check it. Or leave this empty: Truthlens will ask the model the question itself, then check its answer."></textarea></label>
+        <details class="opt"><summary>03 / Reference evidence (optional)</summary>
+          <div class="body"><textarea id="t-evidence" rows="5" placeholder="Paste a source passage. Each sentence will also be checked against it."></textarea></div></details>
+        <div class="actions">
+          <button class="btn" id="t-run" type="submit"><span class="lbl">Ask the model and check</span><i data-icon="arrow"></i></button>
+          <label class="mini">Resamples <select id="t-n"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+        </div>
+        <p class="note" style="margin-top:14px">Your question is sent to Groq to be resampled. The NLI check runs on this machine.</p>
+        <div id="t-error" role="alert"></div>
+      </form>
+      <aside class="panel xmap-panel" id="text-map" aria-live="polite"></aside>
+    </div>
+    <div id="text-results" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= VISION ================= -->
+  <section id="view-vision" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Vision check / TL-02</p>
+        <h1>Look closer.</h1>
+        <p class="lede">Upload a frame and compare the AI's description with what is visibly grounded in the image.</p>
+      </div>
+      <span class="tag"><i></i>Vision model + CLIP grounding</span>
+    </div>
+    <p class="err" id="v-model-warn" hidden style="margin:-14px 0 24px"></p>
+    <div class="split">
+      <form class="panel" id="vision-form" autocomplete="off">
+        <div class="field"><span class="fl">01 / Source image</span>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an image to check">
+            <div class="inner"></div>
+            <div class="msg" id="drop-msg"><i data-icon="image"></i><strong>Source image required</strong><span>Drop a frame, paste one, or browse locally</span></div>
+            <img id="drop-img" alt="Selected source image" hidden>
+            <button class="btn ghost tiny replace" id="drop-replace" type="button" hidden>Replace image</button>
+          </div>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <label class="field"><span class="fl">02 / Original question</span>
+          <textarea id="v-question" rows="2">What is happening in this image?</textarea></label>
+        <label class="field"><span class="fl">03 / AI answer (optional)</span>
+          <textarea id="v-answer" rows="3" placeholder="Paste a description from any AI to check it. Or leave this empty: the vision model will describe the image itself, then that description is checked."></textarea></label>
+        <details class="opt"><summary>Advanced</summary>
+          <div class="body"><label class="fl" for="v-weight" style="display:block;margin-bottom:8px">Who decides: the vision model or CLIP?</label>
+            <p class="note" style="max-width:none;margin:0 0 12px">Higher: the vision model's yes/no votes decide. Lower: CLIP, a separate model, gets more say. CLIP is weak on actions and relations, so its say is scaled down for those claim types. Default 60%.</p>
+            <div class="range-row"><input type="range" id="v-weight" min="0" max="100" value="60"><output id="v-weight-out">60%</output></div></div></details>
+        <div class="actions">
+          <button class="btn" id="v-run" type="submit"><span class="lbl">Describe the image and check</span><i data-icon="arrow"></i></button>
+          <label class="mini">Passes <select id="v-n"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        </div>
+        <p class="note" style="margin-top:14px">The image and description are sent to Groq. CLIP runs on this machine.</p>
+        <div id="v-error" role="alert"></div>
+      </form>
+      <aside id="vision-side" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ================= COMPARE ================= -->
+  <section id="view-compare" hidden>
+    <div class="cmp-head">
+      <div>
+        <p class="eyebrow">Compare models / TL-03</p>
+        <h1>Put answers side by side.</h1>
+        <p class="lede">The same prompt, up to three models. Each answer is scored for how well it repeats itself and how well the other candidates back it up.</p>
+      </div>
+      <button class="btn" id="c-run" type="button"><span class="lbl">Run comparison</span><i data-icon="arrow"></i></button>
+    </div>
+    <div class="panel cmp" id="cmp"></div>
+    <div id="c-error" role="alert"></div>
+    <p class="cmp-foot">Consistency compares a model's answer with its own resamples. Evidence alignment measures how strongly the other candidates' answers support it. Agreement between models is a signal, not proof of truth: models can share the same mistake.</p>
+  </section>
+</main>
+
+<dialog id="detail">
+  <header><h2 id="detail-title"></h2><button class="btn ghost tiny" id="detail-close" type="button">Close</button></header>
+  <div class="dbody" id="detail-body"></div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------- helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const nodes = (...kids) => kids.flat(Infinity).filter(k => k != null && k !== false);
+function svgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  return el;
+}
+const ICONS = {
+  arrow: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>',
+  image: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  ring: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
+};
+function icon(name) { const t = document.createElement("template"); t.innerHTML = ICONS[name]; return t.content.firstChild; }
+function hydrateIcons(root = document) { $$("[data-icon]", root).forEach(n => n.replaceWith(icon(n.dataset.icon))); }
+
+const secs = v => (+v).toFixed(1) + "s";
+/* Model output often contains markdown. It is shown as plain text (never as HTML). */
+const plain = t => String(t || "").replace(/\*\*|__|`/g, "").replace(/^\s*#{1,6}\s*/gm, "").replace(/^\s*[-*_]{3,}\s*$/gm, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+function conflictNote(r, s) {
+  const idx = (s.conflicts || []).filter(i => r.sentences && r.sentences[i]);
+  if (!idx.length) return null;
+  return h("div", { class: "why" }, idx.length > 1 ? "Conflicts with these sentences of the answer: " : "Conflicts with this sentence of the answer: ",
+    idx.map((i, k) => [k ? " " : "", h("q", {}, clip(r.sentences[i].text, 110))]));
+}
+const pct = v => (v == null ? "\u2014" : Math.round(v * 100) + "%");
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "\u2026" : s);
+const when = iso => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const KIND_LABEL = { text: "Text", vision: "Vision", compare: "Compare" };
+
+function riskChip(label) { return h("span", { class: "chip " + String(label || "unknown").toLowerCase() }, label || "n/a"); }
+function bar(v) { return h("span", { class: "bar" }, h("i", { style: { width: Math.round((v || 0) * 100) + "%" } })); }
+function stackBar(e, n, c) {
+  return h("span", { class: "bar stack", title: `entails ${pct(e)}, neutral ${pct(n)}, contradicts ${pct(c)}` },
+    h("i", { class: "e", style: { width: e * 100 + "%" } }), h("i", { class: "n", style: { width: n * 100 + "%" } }), h("i", { class: "c", style: { width: c * 100 + "%" } }));
+}
+
+async function api(path, opts = {}) {
+  let res;
+  try { res = await fetch(path, opts); }
+  catch { throw new Error("Can't reach the Truthlens server. Is it still running?"); }
+  let data = null;
+  try { data = await res.json(); } catch { /* non-JSON body */ }
+  if (!res.ok) {
+    const msg = data && (typeof data.error === "string" ? data.error : typeof data.detail === "string" ? data.detail : null);
+    throw new Error(msg || `The server returned an error (${res.status}).`);
+  }
+  return data;
+}
+const postJSON = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/* Busy button: shows an elapsed timer so a 20-second check never looks frozen. */
+function busy(btn, label) {
+  const lbl = $(".lbl", btn), original = lbl.textContent, t0 = Date.now();
+  btn.disabled = true;
+  const tick = () => { const s = Math.floor((Date.now() - t0) / 1000); lbl.textContent = `${label} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  tick();
+  const id = setInterval(tick, 1000);
+  return () => { clearInterval(id); lbl.textContent = original; btn.disabled = false; };
+}
+function showError(mount, err) { mount.replaceChildren(h("p", { class: "err" }, err.message || String(err))); }
+function warnings(list) { return list && list.length ? h("ul", { class: "warn-list" }, list.map(w => h("li", {}, w))) : null; }
+
+const state = { health: null, models: [], modelsLoaded: false };
+
+/* ---------------------------------------------------------------- status */
+function paintStatus() {
+  const s = state.health, el = $("#status"), banner = $("#banner");
+  const set = (cls, text, title = "") => { el.replaceChildren(h("i", { class: "dot " + cls }), h("span", {}, text)); el.title = title; };
+  banner.hidden = true;
+  const vw = $("#v-model-warn");
+  vw.hidden = !(s && s.vlm_available === false);
+  if (!vw.hidden) vw.textContent = `Your Groq key can't use the vision model ${s.models.vlm}, so the Vision check will fail. Stop the server, run python check_setup.py to find a vision model your key supports, put it in .env as VLM_MODEL_NAME, and restart. Text check and Compare models are unaffected.`;
+  if (!s) { set("bad", "Server unreachable"); return; }
+  $("#text-tag").className = "tag" + (s.demo ? " demo" : "");
+  $("#text-tag").lastChild.textContent = s.demo ? "Demo mode \u00b7 canned results" : "Live \u00b7 Groq + local NLI";
+  if (s.demo) { set("warn", "Demo mode", "Results come from stand-in models, not real ones."); return; }
+  if (!s.groq_configured) {
+    set("bad", "Groq key missing");
+    banner.replaceChildren("Add ", h("code", {}, "GROQ_API_KEY=your_key"), " to the .env file next to server.py, then restart the server.");
+    banner.hidden = false; return;
+  }
+  if (s.nli.state === "error") { set("bad", "NLI failed to load", s.nli.error || ""); banner.textContent = "The NLI model couldn't load: " + (s.nli.error || "unknown error") + ". Text and vision checks need it (first run downloads about 700 MB)."; banner.hidden = false; return; }
+  if (s.nli.state !== "ready") { set("warn pulse", "Loading NLI model\u2026", "First run downloads about 700 MB. Progress is printed in the terminal running server.py. If this takes more than a few minutes, stop the server and run: python check_setup.py"); return; }
+  if (s.clip.state === "error") { set("warn", "CLIP unavailable", s.clip.error || ""); return; }
+  if (s.clip.state !== "ready") { set("warn pulse", "Loading CLIP\u2026", "First run downloads about 600 MB. Only the Vision check needs it."); return; }
+  set("ok", "Engine ready");
+}
+async function pollHealth() {
+  try { state.health = await api("/api/health"); } catch { state.health = null; }
+  paintStatus();
+  const ready = state.health && state.health.nli.state === "ready" && ["ready", "error"].includes(state.health.clip.state);
+  setTimeout(pollHealth, ready ? 20000 : 2500);
+}
+async function loadModels() {
+  try { const d = await api("/api/models"); state.models = d.models.map(m => m.id); state.defaults = d.defaults; state.modelsLoaded = true; }
+  catch { state.models = []; }
+}
+
+/* ---------------------------------------------------------------- routing */
+const VIEWS = ["overview", "text", "vision", "compare"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  VIEWS.forEach(n => { $("#view-" + n).hidden = n !== v; });
+  $$(".topbar nav a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (v === "overview") loadOverview();
+  if (v === "compare") buildCompareControls();
+  if (v === "text") requestAnimationFrame(() => $$("#text-map .xmap").forEach(drawLinks));
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------------------------------------------------------------- overview */
+async function loadOverview() {
+  let stats, runs;
+  try { [stats, runs] = await Promise.all([api("/api/stats"), api("/api/history?limit=25")]); }
+  catch (e) { $("#runs").replaceChildren(h("p", { class: "empty" }, e.message)); return; }
+
+  const risk = stats.by_risk, total = stats.total;
+  $("#stats").replaceChildren(
+    h("div", { class: "panel stat" }, h("span", { class: "fl" }, "Checks run"), h("div", { class: "v" }, total), h("div", { class: "s" }, `${stats.by_kind.text || 0} text, ${stats.by_kind.vision || 0} vision, ${stats.by_kind.compare || 0} comparisons`)),
+    h("div", { class: "panel stat" }, h("span", { class: "fl" }, "Flagged high risk"), h("div", { class: "v" }, risk.HIGH), h("div", { class: "s" }, total ? `${Math.round(risk.HIGH / total * 100)}% of all checks` : "Nothing checked yet")),
+    h("div", { class: "panel stat" }, h("span", { class: "fl" }, "Average risk score"), h("div", { class: "v" }, stats.avg_risk == null ? "\u2014" : pct(stats.avg_risk)), h("div", { class: "s" }, "Lower is better")),
+    h("div", { class: "panel stat" }, h("span", { class: "fl" }, "Last check"), h("div", { class: "v", style: { fontSize: "22px", paddingTop: "8px" } }, stats.last_at ? when(stats.last_at) : "\u2014"), h("div", { class: "s" }, "Local time")),
+  );
+
+  const seg = (label, n, cls) => n ? h("i", { class: cls, style: { width: (n / total * 100) + "%" }, title: `${label}: ${n}` }) : null;
+  $("#mix").replaceChildren(...nodes(
+    h("span", { class: "fl" }, "Risk mix"),
+    total ? h("span", { class: "bar stack", style: { marginTop: "14px", height: "10px" } }, seg("Low", risk.LOW, "e"), seg("Medium", risk.MEDIUM, "n"), seg("High", risk.HIGH, "c"))
+          : h("p", { class: "empty", style: { padding: "18px 0 4px", textAlign: "left" } }, "No checks yet. Start with a text check and the mix will fill in here."),
+    total ? h("div", { class: "legend" }, h("span", { class: "chip low" }, `Low ${risk.LOW}`), h("span", { class: "chip medium" }, `Medium ${risk.MEDIUM}`), h("span", { class: "chip high" }, `High ${risk.HIGH}`)) : null,
+  ));
+
+  $("#clear-history").hidden = !runs.runs.length;
+  if (!runs.runs.length) { $("#runs").replaceChildren(h("p", { class: "empty" }, "Your checks will show up here.")); return; }
+  $("#runs").replaceChildren(h("table", { class: "runs" },
+    h("thead", {}, h("tr", {}, ["When", "Tool", "Prompt", "Risk", "Score", ""].map(t => h("th", {}, t)))),
+    h("tbody", {}, runs.runs.map(r => {
+      const del = h("button", { class: "btn ghost tiny", type: "button", "aria-label": "Delete this check", onclick: async ev => { ev.stopPropagation(); await api("/api/history/" + r.id, { method: "DELETE" }); loadOverview(); } }, "Delete");
+      const tr = h("tr", { tabindex: "0", onclick: () => openRun(r.id), onkeydown: ev => { if (ev.key === "Enter") openRun(r.id); } },
+        h("td", { class: "when" }, when(r.created_at)), h("td", { class: "kind" }, KIND_LABEL[r.kind] || r.kind),
+        h("td", { class: "title", title: r.title }, r.title), h("td", {}, riskChip(r.risk_label)),
+        h("td", { class: "num" }, pct(r.risk_score)), h("td", { style: { textAlign: "right" } }, del));
+      return tr;
+    }))));
+}
+$("#clear-history").addEventListener("click", async () => {
+  if (!confirm("Delete every saved check?")) return;
+  await api("/api/history", { method: "DELETE" }); loadOverview();
+});
+
+/* ---------------------------------------------------------------- text check */
+function mapHead() { return h("span", { class: "fl" }, icon("ring"), "Generated responses / latent cross-check"); }
+
+function paintTextMapIdle(loading, n) {
+  const ghost = i => h("div", { class: "ghost-node" + (loading ? " pulse" : "") }, loading ? `Resample ${i + 1}: waiting on the model\u2026` : `Resample ${i + 1}`);
+  $("#text-map").replaceChildren(mapHead(),
+    h("div", { class: "xmap idle" }, [0, 1, 2].map(ghost)),
+    h("p", { class: "map-cap" }, loading ? `Asking the model the same question ${n} more times, then scoring every sentence.` : "The model's own alternate answers appear here, each marked as supporting or contradicting the answer you submitted."));
+}
+
+function drawLinks(xmap) {
+  const svg = $("svg.links", xmap), hub = $(".hub", xmap);
+  if (!svg || !hub) return;
+  const box = xmap.getBoundingClientRect();
+  if (!box.width) return;
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.replaceChildren();
+  const hb = hub.getBoundingClientRect();
+  const x1 = hb.right - box.left, y1 = hb.top + hb.height / 2 - box.top;
+  $$(".node", xmap).forEach(n => {
+    const r = n.getBoundingClientRect();
+    const x2 = r.left - box.left, y2 = r.top + r.height / 2 - box.top, dx = Math.max(24, (x2 - x1) / 2);
+    svg.append(svgEl("path", { d: `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`, class: "link " + n.dataset.verdict }));
+  });
+}
+const linkObserver = new ResizeObserver(entries => entries.forEach(e => drawLinks(e.target)));
+
+function textMap(r) {
+  const nodes = r.samples.map(s => {
+    const node = h("li", { class: "node " + s.verdict, "data-verdict": s.verdict, title: "Click to expand", onclick: () => { node.classList.toggle("open"); requestAnimationFrame(() => drawLinks(node.closest(".xmap"))); } },
+      h("span", { class: "fl" }, h("span", {}, String(s.index).padStart(2, "0")), h("span", { class: "chip " + s.verdict }, s.verdict)), h("p", {}, plain(s.text)), conflictNote(r, s));
+    return node;
+  });
+  const hub = h("div", { class: "hub" }, h("span", { class: "fl" }, r.answer_source === "generated" ? "Generated answer" : "Submitted answer"), h("p", {}, clip(plain(r.answer), 150)), riskChip(r.risk.label));
+  const xmap = h("div", { class: "xmap" }, svgEl("svg", { class: "links", "aria-hidden": "true" }), hub, h("ol", { class: "nodes" }, nodes));
+  const sup = r.samples.filter(s => s.verdict === "supports").length, con = r.samples.filter(s => s.verdict === "contradicts" || s.verdict === "mixed").length;
+  const frag = document.createDocumentFragment();
+  frag.append(mapHead(), xmap, h("p", { class: "map-cap" }, `${r.samples.length} resamples: ${sup} support the answer, ${con} conflict with at least one sentence, ${r.samples.length - sup - con} neither. Mixed means it backs some sentences and contradicts others.`));
+  requestAnimationFrame(() => { drawLinks(xmap); linkObserver.observe(xmap); });
+  return frag;
+}
+
+function signal(label, value, frac, hint) {
+  return h("div", { class: "signal" }, h("span", { class: "fl" }, label),
+    h("div", { class: "sv" }, value, frac != null ? bar(frac) : null), h("span", { class: "hint" }, hint));
+}
+function metaRow(items) { return h("div", { class: "meta-row" }, items.filter(Boolean).map(([k, v]) => h("span", {}, k + " ", h("b", {}, v)))); }
+
+function sentenceRow(s, samples) {
+  const open = h("div", { class: "detail", hidden: true });
+  if (s.nli) s.nli.forEach((p, j) => open.append(h("div", { class: "nli-row" }, h("span", {}, `Resample ${String(j + 1).padStart(2, "0")}`), stackBar(p[0], p[1], p[2]), h("span", { class: "nums" }, `${pct(p[0])} / ${pct(p[1])} / ${pct(p[2])}`))));
+  if (s.nli) open.append(h("p", { class: "hint", style: { margin: 0, color: "var(--ink-3)", fontSize: "12.5px" } }, "Bars show entails, neutral, contradicts for the sentence against each resample."));
+  const btn = h("button", { type: "button", "aria-expanded": "false", onclick: () => { const o = open.hidden; open.hidden = !o; btn.setAttribute("aria-expanded", String(o)); } },
+    h("span", { class: "rail" }), h("span", { class: "st" }, s.text),
+    h("span", { class: "meta" }, h("span", { class: "chip " + s.status }, s.status), h("span", { class: "num" }, `risk ${pct(s.risk)}`)));
+  return h("li", { class: "sent " + s.status }, btn, s.nli ? open : null);
+}
+
+function renderTextResults(r, mount) {
+  const m = r.metrics;
+  const evidence = r.evidence_source === "passage" ? "Best support found in your reference passage" : "Best support found among the resamples";
+  mount.replaceChildren(...nodes(
+    h("div", { class: "panel signals" },
+      signal("Consistency", pct(m.consistency), m.consistency, "How rarely the resamples contradict the answer"),
+      signal("Evidence alignment", pct(m.alignment), m.alignment, evidence),
+      h("div", { class: "signal" }, h("span", { class: "fl" }, "Hallucination risk"), h("div", { class: "sv" }, riskChip(r.risk.label)), h("span", { class: "hint" }, `Risk score ${pct(r.risk.score)}`))),
+    warnings(r.warnings),
+    h("div", { class: "panel review" },
+      h("header", {}, h("h2", {}, "Sentence review"), h("p", {}, "Click a sentence to see how each resample scored it")),
+      h("ul", { class: "sents" }, r.sentences.map(s => sentenceRow(s)))),
+    metaRow([["Model", r.model], ["Answer", r.answer_source], ["Evidence", r.evidence_source === "passage" ? "reference passage" : "resamples"], ["Time", secs(r.timings.total)], r.id ? ["Saved as", "#" + r.id] : null]),
+  ));
+}
+
+let tGenerated = false;
+function syncTextLabel() {
+  const btn = $("#t-run"); if (btn.disabled) return;
+  $(".lbl", btn).textContent = $("#t-answer").value.trim() ? "Analyze answer" : "Ask the model and check";
+}
+$("#t-answer").addEventListener("input", () => { tGenerated = false; syncTextLabel(); });
+$("#t-question").addEventListener("input", () => {           // a generated answer belongs to the old question
+  if (tGenerated) { $("#t-answer").value = ""; tGenerated = false; syncTextLabel(); }
+});
+
+$("#text-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if ($("#t-question").value.trim().length < 3) {
+    showError($("#t-error"), new Error("Type the question first. It is what the model gets asked again to test the answer."));
+    return;
+  }
+  const n = +$("#t-n").value, done = busy($("#t-run"), "Analyzing");
+  $("#t-error").replaceChildren(); $("#text-results").replaceChildren(); paintTextMapIdle(true, n);
+  try {
+    const r = await postJSON("/api/analyze/text", { question: $("#t-question").value, answer: $("#t-answer").value || null, evidence: $("#t-evidence").value || null, n_samples: n });
+    if (r.answer_source === "generated") { $("#t-answer").value = r.answer; tGenerated = true; }
+    $("#text-map").replaceChildren(textMap(r));
+    renderTextResults(r, $("#text-results"));
+    $("#text-results").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) { paintTextMapIdle(false); showError($("#t-error"), e); }
+  finally { done(); syncTextLabel(); }
+});
+
+/* ---------------------------------------------------------------- vision check */
+let chosenFile = null, chosenURL = null, vGenerated = false;
+function syncVisionLabel() {
+  const btn = $("#v-run"); if (btn.disabled) return;
+  $(".lbl", btn).textContent = $("#v-answer").value.trim() ? "Analyze vision answer" : "Describe the image and check";
+}
+$("#v-answer").addEventListener("input", () => { vGenerated = false; syncVisionLabel(); });
+$("#v-question").addEventListener("input", () => {
+  if (vGenerated) { $("#v-answer").value = ""; vGenerated = false; syncVisionLabel(); }
+});
+$("#drop-img").addEventListener("error", () => {           // the browser could not decode the chosen file
+  chosenFile = null;
+  if (chosenURL) { URL.revokeObjectURL(chosenURL); chosenURL = null; }
+  const img = $("#drop-img"); img.hidden = true; img.removeAttribute("src");
+  $("#drop-msg").hidden = false; $("#drop-replace").hidden = true; fileInput.value = "";
+  showError($("#v-error"), new Error("Your browser couldn't display that file, so it can't be checked. It may be damaged, or a format like HEIC or TIFF. Save it as JPG or PNG and try again."));
+});
+const drop = $("#drop"), fileInput = $("#file");
+
+function setFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { showError($("#v-error"), new Error("That file isn't an image. Try a JPG, PNG or WebP.")); return; }
+  if (file.size > 15 * 1024 * 1024) { showError($("#v-error"), new Error("That image is larger than 15 MB. Try a smaller one.")); return; }
+  $("#v-error").replaceChildren();
+  if (chosenURL) URL.revokeObjectURL(chosenURL);
+  if (vGenerated) { $("#v-answer").value = ""; vGenerated = false; }   // a generated description belongs to the old image
+  chosenFile = file; chosenURL = URL.createObjectURL(file);
+  syncVisionLabel();
+  $("#drop-img").src = chosenURL; $("#drop-img").hidden = false; $("#drop-msg").hidden = true; $("#drop-replace").hidden = false;
+}
+drop.addEventListener("click", ev => { if (ev.target.id !== "drop-replace") fileInput.click(); });
+$("#drop-replace").addEventListener("click", ev => { ev.stopPropagation(); fileInput.click(); });
+drop.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInput.click(); } });
+fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => setFile(ev.dataTransfer.files[0]));
+document.addEventListener("paste", ev => {
+  if (location.hash !== "#vision") return;
+  const item = [...(ev.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) setFile(item.getAsFile());
+});
+$("#v-weight").addEventListener("input", ev => { $("#v-weight-out").textContent = ev.target.value + "%"; });
+
+function paintVisionAwait(loading) {
+  $("#vision-side").replaceChildren(h("div", { class: "await" + (loading ? " pulse" : "") }, icon("eye"),
+    h("span", { class: "fl" }, loading ? "Grounding in progress" : "Awaiting a frame"),
+    h("span", {}, loading ? "Splitting the description into claims, then checking each one against the image." : "Upload source evidence, then begin the visual grounding review.")));
+}
+const KIND_HELP = {
+  object: "a thing that is present (a cat, a bus)",
+  attribute: "a property of something: colour, pattern, size, material",
+  action: "what something is doing (lying down, looking at the camera)",
+  relation: "how things are placed relative to each other (head resting on a surface)",
+  scene: "the setting (indoors, a city street)",
+  count: "how many of something",
+  text: "writing that is visible in the image",
+};
+const STATUS_WORD = { grounded: "Grounded", uncertain: "Uncertain", ungrounded: "Not found", unknown: "Unchecked" };
+
+function renderVisionResults(r, mount, src) {
+  const m = r.metrics;
+  const frame = h("div", { class: "frame" }, h("img", { src, alt: "The image that was checked" }));
+  const boxes = {};
+  r.claims.forEach(c => {
+    if (!c.box) return;
+    const [x1, y1, x2, y2] = c.box;
+    const b = h("div", { class: "box " + c.status, style: { left: x1 * 100 + "%", top: y1 * 100 + "%", width: (x2 - x1) * 100 + "%", height: (y2 - y1) * 100 + "%" } }, h("span", {}, c.id));
+    boxes[c.id] = b; frame.append(b);
+  });
+  const anyBox = Object.keys(boxes).length > 0;
+  const rows = {};
+  let selected = null;
+  const select = id => {
+    selected = selected === id ? null : id;      // click again to deselect
+    Object.entries(rows).forEach(([k, li]) => li.classList.toggle("sel", +k === selected));
+    Object.entries(boxes).forEach(([k, b]) => b.classList.toggle("sel", +k === selected));
+  };
+  const claimRow = c => {
+    const vlm = c.vlm_votes.length ? `vision model ${c.vlm_votes.filter(v => v === "yes").length} of ${c.vlm_votes.length} passes say yes` : "vision model unavailable";
+    const clipTxt = c.clip_prob == null ? "no CLIP check" : `CLIP ${pct(c.clip_prob)} vs. a wrong caption, counted for ${pct(c.clip_weight)} of this claim's score`;
+    const li = h("li", { class: "claim " + c.status },
+      h("button", { type: "button", onclick: () => select(c.id) }, h("span", { class: "n" }, c.id),
+        h("span", { class: "ct" }, c.text, h("em", { title: KIND_HELP[c.kind] || "" }, c.kind)), h("span", { class: "chip " + c.status }, STATUS_WORD[c.status])),
+      h("div", { class: "cm" }, `${vlm}, ${clipTxt}.`, c.evidence ? [" The vision model reports: ", h("q", {}, c.evidence)] : null,
+        !c.box && c.box_note ? h("div", { class: "why", style: { marginTop: "6px" } }, c.box_note) : null));
+    rows[c.id] = li; return li;
+  };
+  mount.replaceChildren(h("div", { class: "vres" },
+    h("div", {}, frame, anyBox ? h("p", { class: "frame-note" }, "Numbers match the claims below. A claim only gets a region when the vision model reports a usable one, so some numbers can be missing. Regions are approximate and not verified. Click a claim to highlight its region.") : null),
+    h("div", { class: "panel signals" },
+      signal("Visual grounding", pct(m.grounding), m.grounding, "Share of claims the image supports"),
+      signal("Consistency", pct(m.consistency), m.consistency, "Answer vs. the model's own descriptions"),
+      h("div", { class: "signal" }, h("span", { class: "fl" }, "Hallucination risk"), h("div", { class: "sv" }, riskChip(r.risk.label)), h("span", { class: "hint" }, `Risk score ${pct(r.risk.score)}`))),
+    warnings(r.warnings),
+    h("div", { class: "panel review" }, h("header", {}, h("h2", {}, "Claims in the answer"), h("p", {}, `${r.claims.filter(c => c.status === "grounded").length} of ${r.claims.length} grounded`)),
+      h("p", { class: "kind-legend" }, "The grey word after each claim is its type: ", ["attribute", "action", "relation", "object", "scene", "count", "text"].map((k, i) => [i ? ", " : "", h("span", { title: KIND_HELP[k] }, k)]), ". Hover a type for its meaning. The type sets how far CLIP is trusted for that claim."),
+      h("ul", { class: "claims" }, r.claims.map(claimRow))),
+    r.samples.length ? h("details", { class: "plain" }, h("summary", {}, `How the vision model describes it when asked again (${r.samples.length})`),
+      h("div", { class: "body" }, r.samples.map(s => h("div", { class: "sample" }, h("span", { class: "chip " + s.verdict }, s.verdict), h("div", { style: { whiteSpace: "pre-line" } }, plain(s.text)), conflictNote(r, s))))) : null,
+    metaRow([["Vision model", r.models.vlm], ["Answer", r.answer_source], ["CLIP weight", Math.round((1 - r.fusion_weight) * 100) + "%"], ["Time", secs(r.timings.total)], r.id ? ["Saved as", "#" + r.id] : null]),
+  ));
+}
+
+$("#vision-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("#v-error").replaceChildren();
+  if (!chosenFile) { showError($("#v-error"), new Error("Choose an image first. Drop one on the frame above or click it to browse.")); return; }
+  const done = busy($("#v-run"), "Analyzing"), fd = new FormData();
+  fd.append("image", chosenFile); fd.append("question", $("#v-question").value); fd.append("answer", $("#v-answer").value);
+  fd.append("n_samples", $("#v-n").value); fd.append("fusion_weight", String(+$("#v-weight").value / 100));
+  paintVisionAwait(true);
+  try {
+    const r = await api("/api/analyze/vision", { method: "POST", body: fd });
+    if (r.answer_source === "generated") { $("#v-answer").value = r.answer; vGenerated = true; }
+    renderVisionResults(r, $("#vision-side"), chosenURL);
+  } catch (e) { paintVisionAwait(false); showError($("#v-error"), e); }
+  finally { done(); syncVisionLabel(); }
+});
+
+/* ---------------------------------------------------------------- compare */
+const SLOT = ["A", "B", "C"];
+const cmpState = { selected: [], result: null, running: false };
+
+function pickDefaults() {
+  const pool = state.models.length ? state.models : [];
+  const first = [state.defaults?.llm, state.defaults?.vlm, ...pool].filter((v, i, a) => v && pool.includes(v) && a.indexOf(v) === i);
+  return [first[0] || pool[0], first[1] || pool[1] || pool[0], first[2] || pool[2] || pool[1] || pool[0]].filter(Boolean);
+}
+
+function compareTable(result, { head, loading = false, prompt }) {
+  const cands = result ? result.candidates : [null, null, null];
+  const skel = () => h("span", { class: "skel" });
+  const row = (label, fn) => h("tr", {}, h("th", { class: "rowlabel", scope: "row" }, label), cands.map((c, i) => h("td", {}, fn(c, i))));
+  const ok = c => c && !c.error;
+  const expanded = new Set();
+  return h("table", {},
+    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "fl" }, "Test panel"), prompt), head)),
+    h("tbody", {},
+      row("Consistency", c => loading ? skel() : !c ? "\u2014" : ok(c) ? h("div", { class: "cell" }, bar(c.metrics.consistency), h("b", {}, pct(c.metrics.consistency))) : h("span", { class: "fail" }, "Unavailable")),
+      row("Evidence alignment", c => loading ? skel() : !c ? "\u2014" : ok(c) ? h("div", { class: "cell" }, h("b", {}, pct(c.metrics.alignment))) : "\u2014"),
+      row("Hallucination risk", c => loading ? skel() : !c ? "\u2014" : ok(c) ? h("div", { class: "cell" }, riskChip(c.risk.label), h("span", { class: "hint", style: { color: "var(--ink-3)", fontSize: "12.5px" } }, pct(c.risk.score))) : "\u2014"),
+      row("Answer", (c, i) => {
+        if (loading) return skel();
+        if (!c) return h("span", { class: "hint", style: { color: "var(--ink-3)" } }, "Run a comparison to see each model's answer.");
+        if (c.error) return h("p", { class: "fail", style: { margin: 0 } }, c.error);
+        const p = h("p", { class: "clamp" }, highlight(c));
+        const more = h("button", { class: "more", type: "button", onclick: () => { const on = p.classList.toggle("clamp"); more.textContent = on ? "Show full answer" : "Show less"; } }, "Show full answer");
+        return h("div", { class: "ans ans-hl" }, p, c.answer.length > 240 ? more : null);
+      })));
+}
+function highlight(c) {
+  if (!c.sentences || !c.sentences.length) return c.answer;
+  return c.sentences.map((s, i) => [i ? " " : "", s.status === "supported" ? s.text : h("mark", { class: s.status, title: `${s.status}, risk ${pct(s.risk)}` }, s.text)]);
+}
+
+function buildCompareControls() {
+  if (!state.modelsLoaded) { loadModels().then(buildCompareControls); return; }
+  if (!cmpState.selected.length) cmpState.selected = pickDefaults();
+  const prev = $("#c-prompt") ? $("#c-prompt").value : "What caused the 2008 financial crisis?";
+  const prompt = h("div", { class: "prompt" }, "Prompt", h("textarea", { id: "c-prompt", "aria-label": "Prompt to send to every model", maxlength: "4000" }, prev));
+  const head = [0, 1, 2].map(i => {
+    const sel = h("select", { "aria-label": `Model for candidate ${SLOT[i]}`, onchange: () => { cmpState.selected[i] = sel.value; } },
+      state.models.map(m => h("option", { value: m, selected: m === cmpState.selected[i] }, m)));
+    return h("th", { scope: "col" }, h("span", { class: "fl", style: { display: "block", marginBottom: "8px" } }, "Candidate " + SLOT[i]), sel);
+  });
+  $("#cmp").replaceChildren(compareTable(cmpState.result, { head, prompt, loading: cmpState.running }));
+}
+
+$("#c-run").addEventListener("click", async () => {
+  if (state.models.length < 2) { showError($("#c-error"), new Error("Only one model is available to this key, so there's nothing to compare. Set COMPARE_MODELS in .env or check your Groq key.")); return; }
+  const question = $("#c-prompt").value.trim();
+  const models = cmpState.selected.slice(0, 3);
+  const done = busy($("#c-run"), "Running");
+  $("#c-error").replaceChildren(); cmpState.running = true; buildCompareControls();
+  try {
+    cmpState.result = await postJSON("/api/compare", { question, models, n_samples: 3 });
+    cmpState.running = false; buildCompareControls();
+    const w = warnings(cmpState.result.warnings); if (w) $("#c-error").replaceChildren(w);
+  } catch (e) { cmpState.running = false; buildCompareControls(); showError($("#c-error"), e); }
+  finally { done(); }
+});
+
+/* ---------------------------------------------------------------- history dialog */
+const dlg = $("#detail");
+$("#detail-close").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", ev => { if (ev.target === dlg) dlg.close(); });
+
+async function openRun(id) {
+  let run;
+  try { run = await api("/api/history/" + id); } catch (e) { alert(e.message); return; }
+  const r = run.result, body = $("#detail-body");
+  $("#detail-title").textContent = `${KIND_LABEL[run.kind] || run.kind} check #${run.id}: ${clip(run.title, 80)}`;
+  body.replaceChildren();
+  if (run.kind === "text") {
+    const map = h("aside", { class: "panel xmap-panel", style: { marginBottom: "20px" } }); map.append(textMap(r));
+    const res = h("div", {}); renderTextResults(r, res);
+    body.append(...nodes(h("p", { class: "eyebrow" }, "Question"), h("p", { style: { margin: "6px 0 20px", fontWeight: 500 } }, r.question), map, res));
+  } else if (run.kind === "vision") {
+    const res = h("div", {}); renderVisionResults(r, res, run.thumb || "");
+    body.append(h("p", { class: "eyebrow" }, "AI answer"), h("p", { style: { margin: "6px 0 20px", fontWeight: 500 } }, r.answer), res);
+  } else {
+    const prompt = h("div", { class: "prompt" }, h("b", { style: { fontWeight: 500 } }, r.question));
+    const head = r.candidates.map((c, i) => h("th", { scope: "col" }, h("span", { class: "fl", style: { display: "block", marginBottom: "6px" } }, "Candidate " + SLOT[i]), h("span", { style: { fontSize: "14px", textTransform: "none", letterSpacing: 0, color: "var(--ink)" } }, c.model)));
+    body.append(...nodes(h("div", { class: "panel cmp" }, compareTable(r, { head, prompt })), warnings(r.warnings)));
+  }
+  dlg.showModal();
+  requestAnimationFrame(() => $$(".xmap", dlg).forEach(drawLinks));
+}
+
+/* ---------------------------------------------------------------- boot */
+hydrateIcons();
+paintTextMapIdle(false);
+paintVisionAwait(false);
+window.addEventListener("hashchange", route);
+pollHealth();
+loadModels().then(() => { if (location.hash === "#compare") buildCompareControls(); });
+route();
+</script>
+</body>
+</html>

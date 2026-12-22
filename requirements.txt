@@ -1,0 +1,17 @@
+# --- web app ---
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+groq>=0.13
+python-dotenv>=1.0
+numpy>=1.26
+pillow>=10.0
+
+# --- local models (NLI + CLIP) ---
+torch>=2.1
+transformers>=4.40
+sentencepiece>=0.2      # DeBERTa-v3 tokenizer
+protobuf>=4.25
+
+# --- tests only:  pip install pytest httpx
+# --- hallu_check.py benchmarks only:  pip install pandas scikit-learn datasets tqdm

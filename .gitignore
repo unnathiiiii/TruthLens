@@ -1,0 +1,10 @@
+.env
+data/
+__pycache__/
+.pytest_cache/
+
+venv/
+.venv/
+*.docx
+*.pdf
+run.txt
