@@ -1,5 +1,12 @@
 # Truthlens
 
+## About this project
+Final-year major project, B.Tech in Artificial Intelligence & Machine Learning,
+East Point College of Engineering and Technology, under the guidance of Dr Emilin Shyni C (2026–27).
+
+## Team
+Unnathi S, Tanishka Maru, D Pragathi and Vishnu C S
+
 Finds hallucinations in text answers and image descriptions, and shows the results in a dashboard.
 
 | Screen | What it does |
